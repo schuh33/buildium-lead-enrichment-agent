@@ -15,6 +15,9 @@ MARKETO_REST_BASE = https://546-NBY-032.mktorest.com   # Marketo instance (Munch
 
 # RUN SIZE
 BATCH_SIZE        = 25         # leads per session
+MAX_PARALLEL_RESEARCH = 4      # leads / company subagents researched at the same time (spec 01 §7b); drop to 1 on the
+                               # first rate-limit error. ~10 at once exhausted web search in the Dec 2026 shadow run.
+RATE_LIMIT_BACKOFF_MIN = 1,2,5,10   # minutes to wait between retries of a rate-limited call (CLAUDE.md rule 4)
 MAX_RUNS_PER_NIGHT = 5         # informational; the task schedule controls this (hourly, ~1am-5am Mountain)
 LOCK_STALE_HOURS  = 3          # a run lock older than this is considered dead and may be taken over
 
@@ -37,8 +40,12 @@ INVALID_PHONE_VALUES   = invalid
 # If either BV status can't be read for a lead, no REPLACE of that kind for that lead.
 
 # CLOUD ENVIRONMENT (set in the claude.ai environment dialog, listed here for reference)
-# Network access: Custom (+ default list) or Full - decide after the host test. Hosts the scripts need:
-#   crt.sh, web.archive.org, archive.org, rdap.verisign.com, rdap.org, data.iana.org, dns.google
+# Network access: Custom (+ default list) or Full - decide after the host test.
+# REQUIRED allowlist hosts for the L10-L12 scripts (Dec 2026 shadow run: all three were blocked by a default allowlist;
+# the run fell back to WebFetch, spec 01 §7a). Add every one of these to the environment before the first nightly run:
+#   rdap.verisign.com, rdap.org, data.iana.org, web.archive.org, archive.org, crt.sh, dns.google,
+#   *.managebuilding.com (portal_probe), *.appfolio.com, *.rentcafe.com, *.propertyware.com, *.rentmanager.com,
+#   *.rentvine.com (portal_probe competitor hosts, spec 01 §1)
 # plus any state open-data portals added later. No secrets in environment variables.
 # Marketo, Google Sheets, Slack and GitHub calls go through connectors and need no allowlist entries.
 ```
