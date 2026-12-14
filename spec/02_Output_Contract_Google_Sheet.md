@@ -1,6 +1,7 @@
-# OUTPUT CONTRACT — ENRICHMENT REVIEW GOOGLE SHEET (v1.4)
+# OUTPUT CONTRACT — ENRICHMENT REVIEW GOOGLE SHEET (v1.5)
 
 *v1.3: no approval step; `Field_Changes.approve` replaced by optional `hold` (`Y` = do not write; blank = write); `SKIPPED_HOLD`; `Final_Contacts` drops rows with `hold = Y`; software fields are write targets.*
+*v1.5 (2026-12-14): rows are appended with `insertDataOption=OVERWRITE`, never `INSERT_ROWS` (see "Writing rows" below); `spec_version` reads v1.5.*
 *v1.4 (2026-11-16): **rolling sheet for NIGHTLY mode** (one standing sheet, ledger-driven, created once from this template — the nightly run never creates sheets or tabs); new action `REPLACE`; new tab `Run_Log`; `run_id` columns; `run_lock` and `kill_switch` keys; outcome enums use `(script)` instead of `(browser)`.*
 
 **Sheet modes**
@@ -9,11 +10,13 @@
 
 Location: `DRIVE_FOLDER_ID` if set in Project Instructions, else My Drive root. Headers in row 1 **verbatim** (snake_case), header row frozen, filter on, a `Y` dropdown on `Field_Changes.hold`. Append rows after every lead (C12) — never rewrite whole tabs mid-run. Use whichever Sheets write path the session proves at precheck (the google-workspace skill where available; otherwise the connector's Sheets actions); if none works, STOP.
 
+**Writing rows (v1.5).** Append with `values:append`, `valueInputOption=USER_ENTERED`, **`insertDataOption=OVERWRITE`**. Never use `INSERT_ROWS`: inserting rows shifts every formula reference into that tab — in the Dec 14 2026 shadow run `Field_Changes!J2:J` in `Run_Summary` and `Field_Changes!$A$2:$A` in `Final_Contacts` became `J241:J` / `$A$241:$A`, so both tabs silently ignored every appended row. The template tabs are pre-sized (2,000–20,000 rows), so OVERWRITE writes into their empty rows. When a tab is within 500 rows of its grid size, first add rows at the bottom with a `spreadsheets:batchUpdate` `appendDimension` request (adding rows at the end does not move formula ranges). Ledger updates to existing rows use `values:batchUpdate`. After the first append of a run, read `Run_Summary!B13` with `valueRenderOption=FORMULA` and confirm it still reads `Field_Changes!J2:J`; if not, restore the template formulas (`Run_Summary` count rows and `Final_Contacts` row 2) before continuing.
+
 ---
 
 ## Tab 1 — `Run_Summary` (key | value)
 
-`Title` · `run_id` (latest) · `mode_history` · `marketo_list` (name + ID) · `spec_version` (Enrichment Runtime Spec v1.4) · `leads_in_list` · `complete` · `complete_no_new_data` · `unresolved` · `in_progress` · `pending` · `fill_rows_proposed` · `replace_rows_proposed` · `note_only_rows` · `flags` (counts: buildium_portal / ownership_change / icp_mismatch / out_of_business / no_longer_at_company) · `most_missed_fields` · `dropped_intake_fields` · `stop_reason` · `resume_command` · `writeback_status` (NOT STARTED / PARTIAL / COMPLETE + date) · `writeback_validated_spec` (spec version for which the automatic one-lead pilot last passed) · `run_lock` (`<RUN_ID> <ISO timestamp>`, blank when no run is active) · `kill_switch` (any non-blank value = no Marketo writes; staging continues) · `rules` (No system writes except per C6; empty fields only — existing values are never overwritten, findings go to Notes — except values Marketo flagged invalid, which may be replaced (C16); V1/V2 only; no aggregator values; no fabrication)
+`Title` · `run_id` (latest) · `mode_history` · `marketo_list` (name + ID) · `spec_version` (Enrichment Runtime Spec v1.5) · `leads_in_list` · `complete` · `complete_no_new_data` · `unresolved` · `in_progress` · `pending` · `fill_rows_proposed` · `replace_rows_proposed` · `note_only_rows` · `flags` (counts: buildium_portal / ownership_change / icp_mismatch / out_of_business / no_longer_at_company) · `most_missed_fields` · `dropped_intake_fields` · `stop_reason` · `resume_command` · `writeback_status` (NOT STARTED / PARTIAL / COMPLETE + date) · `writeback_validated_spec` (spec version for which the automatic one-lead pilot last passed) · `run_lock` (`<RUN_ID> <ISO timestamp>`, blank when no run is active) · `kill_switch` (any non-blank value = no Marketo writes; staging continues) · `rules` (No system writes except per C6; empty fields only — existing values are never overwritten, findings go to Notes — except values Marketo flagged invalid, which may be replaced (C16); V1/V2 only; no aggregator values; no fabrication)
 
 ## Tab 2 — `Lead_Summary` (the ledger; one row per Marketo lead)
 
