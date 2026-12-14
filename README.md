@@ -3,7 +3,7 @@
 Enriches existing Buildium MQL records that have an invalid phone or email, using public web sources, and
 stages every finding in a Google Sheet. Runs unattended every night as a Claude Code cloud scheduled task.
 
-**Spec version: v1.4** (2026-11-16)
+**Spec version: v1.5** (2026-12-14)
 
 ## How a night works
 
@@ -14,7 +14,8 @@ stages every finding in a Google Sheet. Runs unattended every night as a Claude 
    rows to the rolling Google Sheet.
 4. If `AUTO_WRITEBACK = true` it writes the staged rows to Marketo (empty-only, plus replacement of values
    Marketo has flagged invalid); otherwise rows wait for a typed `WRITEBACK` command.
-5. It posts a summary (or an alert on any stop) to Slack.
+5. It posts a summary to Slack. Rate limits and transient errors are retried with back-off; anything a run can't
+   finish stays `IN_PROGRESS` and the next run picks it up (no abandoned runs).
 
 ## Layout
 
@@ -31,8 +32,10 @@ stages every finding in a Google Sheet. Runs unattended every night as a Claude 
 ## Setup checklist
 
 - [ ] Admin: cloud sessions and scheduled tasks enabled; GitHub connection covers this repo
-- [ ] Cloud environment created (see `config/nightly_config.md` for the allowlist) and attached to the task
-- [ ] Rolling Google Sheet created once from the template in spec doc 02 (the nightly run never creates tabs)
+- [ ] Cloud environment created and attached to the task, with **every host in the REQUIRED allowlist block of
+      `config/nightly_config.md`** added (RDAP, Wayback, crt.sh, portal hosts). Without them L10–L12 fall back to WebFetch.
+- [ ] Rolling Google Sheet created once from the template in spec doc 02 (the nightly run never creates tabs). Appends use
+      `insertDataOption=OVERWRITE` (v1.5); a sheet that was ever appended to with `INSERT_ROWS` needs its formulas restored.
 - [ ] Marketo: `Enrichment Queue` static list + smart campaign
 - [ ] Fill every `<TBD>` in `config/nightly_config.md`
 - [ ] Test: manual session in the environment (host reachability), then "Run now" on 3–5 seeded leads
